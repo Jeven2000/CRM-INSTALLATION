@@ -67,23 +67,23 @@ wget -qO- https://raw.githubusercontent.com/Jeven2000/CRM-INSTALLATION/main/inst
 ```
 
 ### 2. Resume Extraction & Installation Without Re-Downloading (`--resume`)
-Reuses `/tmp/sofia-crm-bootstrap/sofia-crm-latest.zip` directly (or jumps straight to `install.sh` if `/var/www/html/sofia` is already unpacked) with live extraction percentage & SSH keepalive:
+Reuses `/var/cache/sofia-crm-bootstrap/sofia-crm-latest.zip` (persistent across reboots on `/`, never lost to `/tmp` wipes!) — or jumps straight to `install.sh` if `/var/www/html/sofia` is already unpacked — with live extraction percentage & SSH keepalive:
 
 ```bash
 wget -qO- https://raw.githubusercontent.com/Jeven2000/CRM-INSTALLATION/main/install-sofia.sh | sudo bash -s -- --resume
 ```
 
-### 3. Instant 1-Line Manual Status Check (Disk, Running Jobs, ZIP & Extracted Files)
+### 3. Instant 1-Line Manual Status Check (Uptime, Disk, Running Jobs, ZIP & Extracted Files)
 Check everything in 1 second without running a full `unzip -tq` scan:
 
 ```bash
-sudo bash -c 'df -h / /tmp; echo "--- PROCESSES ---"; ps -ef | grep -E "wget|unzip|install\.sh" | grep -v grep || echo "None"; echo "--- ZIP & EXTRACTED ---"; ls -lh /tmp/sofia-crm-bootstrap/ 2>/dev/null || echo "No /tmp/sofia-crm-bootstrap"; du -sh /tmp/sofia-crm-bootstrap/extracted /var/www/html/sofia 2>/dev/null || true'
+sudo bash -c 'uptime; df -h / /var/cache /tmp; echo "--- PROCESSES ---"; ps -ef | grep -E "wget|unzip|install\.sh" | grep -v grep || echo "None"; echo "--- ZIP & EXTRACTED ---"; ls -lh /var/cache/sofia-crm-bootstrap/ /tmp/sofia-crm-bootstrap/ 2>/dev/null || echo "No cached ZIP"; du -sh /var/cache/sofia-crm-bootstrap/extracted /var/www/html/sofia 2>/dev/null || true'
 ```
 
 ### 4. Test ZIP Corruption Only (`unzip -tq` + `sha256sum`)
 
 ```bash
-sudo unzip -tq /tmp/sofia-crm-bootstrap/sofia-crm-latest.zip && sudo sha256sum /tmp/sofia-crm-bootstrap/sofia-crm-latest.zip
+sudo unzip -tq /var/cache/sofia-crm-bootstrap/sofia-crm-latest.zip && sudo sha256sum /var/cache/sofia-crm-bootstrap/sofia-crm-latest.zip
 ```
 
 ### 5. Post-Install Full Server & Telephony Health Audit

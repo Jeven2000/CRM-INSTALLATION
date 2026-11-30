@@ -72,7 +72,9 @@ LOCAL_ZIP=""
 INSTALLER_ARGS=""
 TARGET_BASE="/var/www/html"
 TARGET_DIR="/var/www/html/sofia"
-WORK_DIR="/tmp/sofia-crm-bootstrap"
+# Use persistent /var/cache (on root disk, survives reboots, avoids small /tmp tmpfs)
+WORK_DIR="/var/cache/sofia-crm-bootstrap"
+LEGACY_WORK_DIR="/tmp/sofia-crm-bootstrap"
 ZIP_FILE="${WORK_DIR}/sofia-crm-latest.zip"
 
 while [[ $# -gt 0 ]]; do
@@ -127,6 +129,9 @@ done
 
 if [[ -n "${LOCAL_ZIP}" ]]; then
     ZIP_FILE="${LOCAL_ZIP}"
+elif [[ ! -f "${ZIP_FILE}" && -f "${LEGACY_WORK_DIR}/sofia-crm-latest.zip" ]]; then
+    WORK_DIR="${LEGACY_WORK_DIR}"
+    ZIP_FILE="${LEGACY_WORK_DIR}/sofia-crm-latest.zip"
 fi
 
 # ---------- Helper: Run unzip -tq with live SSH keepalive heartbeat ----------
@@ -207,9 +212,10 @@ if [[ "${ANALYZE_ONLY}" -eq 1 ]]; then
     log_info "Running SOFIA Installation Diagnostics & Recovery Analysis..."
     echo ""
 
-    # 1. Disk Space Check
-    log_info "[1/5] Disk Space Check (/ and /tmp):"
-    df -h / /tmp 2>/dev/null | awk 'NR==1 || !seen[$6]++'
+    # 1. Disk Space & Uptime Check
+    log_info "[1/5] System Uptime & Disk Space Check (/ and /var/cache):"
+    echo "  Uptime: $(uptime -p 2>/dev/null || uptime)"
+    df -h / /var/cache /tmp 2>/dev/null | awk 'NR==1 || !seen[$6]++'
     AVAIL_GB="$(df -BG / | awk 'NR==2 {gsub(/G/,"",$4); print $4}')"
     if [[ -n "${AVAIL_GB}" && "${AVAIL_GB}" =~ ^[0-9]+$ && "${AVAIL_GB}" -lt 20 ]]; then
         log_warn "Low free disk space on / (${AVAIL_GB} GB available). Extracting the full ~16 GB codebase requires at least 20+ GB free!"
