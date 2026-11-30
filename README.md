@@ -29,8 +29,8 @@ Official automated server bootstrapper and installation guide for **ProjectMata 
 ### Method 1 — One-Line Automated Install (Recommended)
 
 1. Log in to your existing **SOFIA CRM** as **SuperAdmin (Level 9)**.
-2. Navigate to **System → CRM Release & Installer**.
-3. Ensure the sanitized release ZIP is built (**Build / Rebuild ZIP**), then click **Copy Installer Command** on your active API key.
+2. Navigate to **SuperAdmin Access → CRM Release & Installer**.
+3. Ensure the release ZIP is built (**Build / Rebuild ZIP**), then click **Copy Installer Command** on your active API key.
 4. Paste and run the command on your fresh **Ubuntu 24.04.x** server:
 
 ```bash
@@ -55,22 +55,42 @@ When prompted, paste the **Direct Public Download API Link** (which includes you
 
 ---
 
-## Interrupted or Disconnected? Check, Analyze & Resume (No Re-Download!)
+## Check, Test, Analyze & Resume Commands (Copy & Paste)
 
-If your SSH/PuTTY session disconnects during downloading, integrity verification (`unzip -tq`), or extraction (e.g., on the ~8.8 GB archive), **you do not need to re-download the codebase**:
+If your SSH/PuTTY session disconnects during downloading, integrity verification (`unzip -tq`), or extraction, **you do not need to re-download the ~8.8 GB archive**.
 
-### 1. Check & Analyze Current Status
-Inspects disk space, active `wget`/`unzip`/`install.sh` processes, downloaded ZIP size & SHA-256/CRC32 integrity, staging folder, and `/var/www/html/sofia`, then prints the exact recovery command:
+### 1. Full Diagnostics & ZIP Integrity Test (`--analyze`)
+Checks disk space, running `wget`/`unzip`/`install.sh` processes, downloaded ZIP size, SHA-256 checksum, `unzip -tq` CRC32 test, staging folder, and `/var/www/html/sofia` status, then prints the exact next recovery step:
 
 ```bash
 wget -qO- https://raw.githubusercontent.com/Jeven2000/CRM-INSTALLATION/main/install-sofia.sh | sudo bash -s -- --analyze
 ```
 
-### 2. Resume Extraction & Installation Without Re-Downloading
-Automatically reuses `/tmp/sofia-crm-bootstrap/sofia-crm-latest.zip` (or jumps straight to `install.sh` if already extracted to `/var/www/html/sofia`), with live extraction percentage & SSH keepalive output so PuTTY/SSH won't drop:
+### 2. Resume Extraction & Installation Without Re-Downloading (`--resume`)
+Reuses `/tmp/sofia-crm-bootstrap/sofia-crm-latest.zip` directly (or jumps straight to `install.sh` if `/var/www/html/sofia` is already unpacked) with live extraction percentage & SSH keepalive:
 
 ```bash
 wget -qO- https://raw.githubusercontent.com/Jeven2000/CRM-INSTALLATION/main/install-sofia.sh | sudo bash -s -- --resume
+```
+
+### 3. Instant 1-Line Manual Status Check (Disk, Running Jobs, ZIP & Extracted Files)
+Check everything in 1 second without running a full `unzip -tq` scan:
+
+```bash
+sudo bash -c 'df -h / /tmp; echo "--- PROCESSES ---"; ps -ef | grep -E "wget|unzip|install\.sh" | grep -v grep || echo "None"; echo "--- ZIP & EXTRACTED ---"; ls -lh /tmp/sofia-crm-bootstrap/ 2>/dev/null || echo "No /tmp/sofia-crm-bootstrap"; du -sh /tmp/sofia-crm-bootstrap/extracted /var/www/html/sofia 2>/dev/null || true'
+```
+
+### 4. Test ZIP Corruption Only (`unzip -tq` + `sha256sum`)
+
+```bash
+sudo unzip -tq /tmp/sofia-crm-bootstrap/sofia-crm-latest.zip && sudo sha256sum /tmp/sofia-crm-bootstrap/sofia-crm-latest.zip
+```
+
+### 5. Post-Install Full Server & Telephony Health Audit
+Run after `install.sh` completes to verify Apache, PHP-FPM, MySQL, Redis, Asterisk, Kamailio, systemd services, and permissions:
+
+```bash
+sudo bash /var/www/html/sofia/deploy/installer/install.sh --check
 ```
 
 ---
