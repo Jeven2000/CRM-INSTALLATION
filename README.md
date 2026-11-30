@@ -55,6 +55,26 @@ When prompted, paste the **Direct Public Download API Link** (which includes you
 
 ---
 
+## Interrupted or Disconnected? Check, Analyze & Resume (No Re-Download!)
+
+If your SSH/PuTTY session disconnects during downloading, integrity verification (`unzip -tq`), or extraction (e.g., on the ~8.8 GB archive), **you do not need to re-download the codebase**:
+
+### 1. Check & Analyze Current Status
+Inspects disk space, active `wget`/`unzip`/`install.sh` processes, downloaded ZIP size & SHA-256/CRC32 integrity, staging folder, and `/var/www/html/sofia`, then prints the exact recovery command:
+
+```bash
+wget -qO- https://raw.githubusercontent.com/Jeven2000/CRM-INSTALLATION/main/install-sofia.sh | sudo bash -s -- --analyze
+```
+
+### 2. Resume Extraction & Installation Without Re-Downloading
+Automatically reuses `/tmp/sofia-crm-bootstrap/sofia-crm-latest.zip` (or jumps straight to `install.sh` if already extracted to `/var/www/html/sofia`), with live extraction percentage & SSH keepalive output so PuTTY/SSH won't drop:
+
+```bash
+wget -qO- https://raw.githubusercontent.com/Jeven2000/CRM-INSTALLATION/main/install-sofia.sh | sudo bash -s -- --resume
+```
+
+---
+
 ## What `install-sofia.sh` Automates
 
 The bootstrapper is designed for completely fresh Ubuntu 24.04.x installations (even when Apache2, OpenSSH, and `unzip` are not installed yet):
@@ -84,6 +104,9 @@ The bootstrapper is designed for completely fresh Ubuntu 24.04.x installations (
 | `--url "<URL>"` | Secured SOFIA Release API download URL (including `?token=<API_KEY>`) |
 | `--token "<KEY>"` | Optional API key if not already included in `--url` |
 | `--sha256 "<HASH>"` | Manually enforce a specific SHA-256 checksum (otherwise auto-read from `X-Release-SHA256`) |
+| `--analyze`, `--check` | Diagnose disk space, active processes, downloaded ZIP integrity (`unzip -tq` + SHA-256), & `/var/www/html/sofia` status |
+| `--resume` | Resume extraction & installation from the already-downloaded ZIP (no re-download) |
+| `--local-zip "<PATH>"` | Verify, extract, and install from a specific local ZIP file |
 | `--insecure`, `-k` | Allow self-signed TLS/HTTPS certificates on the distribution server |
 | `--skip-installer` | Download, verify, and deploy to `/var/www/html/sofia` without launching `install.sh` |
 | `--installer-args "..."` | Forward flags directly to `install.sh` (e.g. `--installer-args "--with-all"`) |
