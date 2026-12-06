@@ -506,7 +506,18 @@ if [[ "${SKIP_DOWNLOAD}" -eq 0 ]]; then
         log_info "Expected SHA-256: ${EXPECTED_SHA256}"
     fi
 
-    # Auto-skip download if local ZIP already matches exact size
+    # Auto-clean stale cached ZIP whenever the server published a newer release (different SHA-256)
+    CACHED_SHA_FILE="${WORK_DIR}/zip.sha256"
+    if [[ -f "${ZIP_FILE}" && -n "${EXPECTED_SHA256}" ]]; then
+        CACHED_SHA=""
+        [[ -f "${CACHED_SHA_FILE}" ]] && CACHED_SHA="$(tr -d '\r\n ' < "${CACHED_SHA_FILE}" 2>/dev/null || true)"
+        if [[ -z "${CACHED_SHA}" || "${CACHED_SHA,,}" != "${EXPECTED_SHA256,,}" ]]; then
+            log_warn "Cached archive is from a different/untracked release — removing stale ${ZIP_FILE}..."
+            rm -f "${ZIP_FILE}" "${CACHED_SHA_FILE}"
+        fi
+    fi
+
+    # Auto-skip download if local ZIP already matches exact size & release SHA-256
     NEED_WGET=1
     if [[ -f "${ZIP_FILE}" && -n "${REMOTE_LEN}" && "${REMOTE_LEN}" =~ ^[0-9]+$ ]]; then
         LOCAL_SIZE="$(stat -c%s "${ZIP_FILE}" 2>/dev/null || echo 0)"
@@ -514,17 +525,20 @@ if [[ "${SKIP_DOWNLOAD}" -eq 0 ]]; then
             log_ok "Existing ${ZIP_FILE} already matches exact server size (${REMOTE_LEN} bytes) — skipping re-download!"
             NEED_WGET=0
         elif [[ "${LOCAL_SIZE}" -gt "${REMOTE_LEN}" ]]; then
-            rm -f "${ZIP_FILE}"
+            rm -f "${ZIP_FILE}" "${CACHED_SHA_FILE}"
         fi
     fi
 
     if [[ "${NEED_WGET}" -eq 1 ]]; then
+        if [[ -n "${EXPECTED_SHA256}" ]]; then
+            printf '%s\n' "${EXPECTED_SHA256}" > "${CACHED_SHA_FILE}"
+        fi
         echo ""
         log_info "[3/6] Downloading SOFIA CRM codebase archive (showing live percentage)..."
         echo ""
         wget \
             --continue \
-            --tries=5 \
+            --tries=10 \
             --timeout=30 \
             --read-timeout=60 \
             --show-progress \
@@ -572,7 +586,7 @@ if [[ -n "${EXPECTED_SHA256}" ]]; then
         log_error "SHA-256 CHECKSUM MISMATCH — file is corrupted or tampered!"
         log_error "  Expected : ${EXPECTED_SHA256}"
         log_error "  Actual   : ${ACTUAL_SHA256}"
-        rm -f "${ZIP_FILE}"
+        rm -f "${ZIP_FILE}" "${WORK_DIR}/zip.sha256"
         exit 1
     fi
     log_ok "SHA-256 verified: ${ACTUAL_SHA256}"
