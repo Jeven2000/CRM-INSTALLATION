@@ -658,6 +658,10 @@ HTEOF
 fi
 chown root:www-data "${TARGET_DIR}/uploads/.htaccess"
 chmod 644 "${TARGET_DIR}/uploads/.htaccess"
+if [[ -f "${TARGET_DIR}/.htaccess" ]]; then
+    chown root:www-data "${TARGET_DIR}/.htaccess"
+    chmod 644 "${TARGET_DIR}/.htaccess"
+fi
 find "${TARGET_DIR}/deploy" -type f -name '*.sh' -exec chmod +x {} \; 2>/dev/null || true
 find "${TARGET_DIR}/docker" -type f -name '*.sh' -exec chmod +x {} \; 2>/dev/null || true
 
