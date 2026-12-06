@@ -65,7 +65,7 @@ DOWNLOAD_URL=""
 API_TOKEN=""
 EXPECTED_SHA256=""
 INSECURE_TLS=0
-SKIP_INSTALLER=0
+SKIP_INSTALLER=1
 ANALYZE_ONLY=0
 RESUME_MODE=0
 LOCAL_ZIP=""
@@ -110,6 +110,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --skip-installer)
             SKIP_INSTALLER=1
+            shift
+            ;;
+        --run-installer)
+            SKIP_INSTALLER=0
             shift
             ;;
         --installer-args)
@@ -684,8 +688,18 @@ chmod +x "${INSTALLER_SH}"
 
 if [[ "${SKIP_INSTALLER}" -eq 1 ]]; then
     echo ""
-    log_ok "Extraction complete (--skip-installer set). Run the installer anytime with:"
-    echo "  sudo bash ${INSTALLER_SH}"
+    echo "========================================================================"
+    log_ok "Codebase deployed cleanly to ${TARGET_DIR}!"
+    echo "========================================================================"
+    echo ""
+    echo "Next steps:"
+    echo "  1. Review or edit your server environment config (.env):"
+    echo "       sudo nano ${TARGET_DIR}/.env"
+    echo "     (Set SOFIA_PUBLIC_URL, TERMINAL_DOMAIN, and any custom keys)"
+    echo ""
+    echo "  2. Run the interactive SOFIA CRM & Telephony installer:"
+    echo "       sudo bash ${INSTALLER_SH}"
+    echo ""
     exit 0
 fi
 
