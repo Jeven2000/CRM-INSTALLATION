@@ -636,9 +636,28 @@ fi
 mv "${SRC_DIR}" "${TARGET_DIR}"
 
 chown -R www-data:www-data "${TARGET_DIR}"
-chmod -R u+rwX,g+rwX,o+rX "${TARGET_DIR}"
+chmod -R u=rwX,g=rX,o=rX "${TARGET_DIR}"
 mkdir -p "${TARGET_DIR}/storage" "${TARGET_DIR}/uploads" "${TARGET_DIR}/logs" "${TARGET_DIR}/runtime" "${TARGET_DIR}/backups" "${TARGET_DIR}/certs"
 chown -R www-data:www-data "${TARGET_DIR}/storage" "${TARGET_DIR}/uploads" "${TARGET_DIR}/logs" "${TARGET_DIR}/runtime" "${TARGET_DIR}/backups" "${TARGET_DIR}/certs"
+chmod -R u=rwX,g=rwX,o=rX "${TARGET_DIR}/storage" "${TARGET_DIR}/uploads" "${TARGET_DIR}/logs" "${TARGET_DIR}/runtime" "${TARGET_DIR}/backups"
+chmod 755 "${TARGET_DIR}/certs"
+if [[ ! -f "${TARGET_DIR}/uploads/.htaccess" ]]; then
+    cat > "${TARGET_DIR}/uploads/.htaccess" <<'HTEOF'
+# Defense-in-depth: prevent execution of uploaded scripts while allowing static media and release downloads.
+Options -Indexes -ExecCGI
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag engine off
+</IfModule>
+<FilesMatch "\.(?:php[0-9]?|phtml|phar|pht|shtml|sh|bash|cgi|pl|py|rb|jsp|asp|aspx)$">
+    Require all denied
+</FilesMatch>
+HTEOF
+fi
+chown root:www-data "${TARGET_DIR}/uploads/.htaccess"
+chmod 644 "${TARGET_DIR}/uploads/.htaccess"
 find "${TARGET_DIR}/deploy" -type f -name '*.sh' -exec chmod +x {} \; 2>/dev/null || true
 find "${TARGET_DIR}/docker" -type f -name '*.sh' -exec chmod +x {} \; 2>/dev/null || true
 
