@@ -674,6 +674,42 @@ if [[ -z "${LOCAL_ZIP}" ]]; then
 else
     rm -rf "${STAGE_DIR}"
 fi
+
+# Auto-sanitize /var/www/html/sofia/.env to use this server's actual IP address (strips Master IPs & domains)
+DETECTED_IP="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{print $7; exit}' || hostname -I 2>/dev/null | awk '{print $1}' || true)"
+if [[ -n "${DETECTED_IP}" && -f "${TARGET_DIR}/.env" ]]; then
+    log_info "Updating ${TARGET_DIR}/.env with this server's IP (${DETECTED_IP})..."
+    _boot_upsert_env() {
+        local k="$1" v="$2"
+        if grep -q "^${k}=" "${TARGET_DIR}/.env"; then
+            sed -i "s|^${k}=.*|${k}=${v}|" "${TARGET_DIR}/.env"
+        else
+            echo "${k}=${v}" >> "${TARGET_DIR}/.env"
+        fi
+    }
+    _boot_upsert_env "TERMINAL_HOST" "${DETECTED_IP}"
+    _boot_upsert_env "TERMINAL_LOCAL_HOST" "${DETECTED_IP}"
+    _boot_upsert_env "TERMINAL_ALLOWED_ORIGINS" "https://${DETECTED_IP}"
+    _boot_upsert_env "TERMINAL_DOMAIN" "https://${DETECTED_IP}"
+    _boot_upsert_env "SOFIA_PUBLIC_URL" "'https://${DETECTED_IP}'"
+    _boot_upsert_env "SOFIA_SERVER_LAN_IP" "${DETECTED_IP}"
+    _boot_upsert_env "SOFIA_OMNI_PUBLIC_URL" "https://${DETECTED_IP}/sofia"
+    _boot_upsert_env "SOFIA_OMNI_PRIVATE_URL" "https://${DETECTED_IP}/sofia"
+    _boot_upsert_env "SOFIA_OMNI_META_REDIRECT_URI" "https://${DETECTED_IP}/sofia/backend/api/oauth/meta_callback.php"
+    _boot_upsert_env "SOFIA_TELEPHONY_SIP_DOMAIN" "${DETECTED_IP}"
+    _boot_upsert_env "SOFIA_TELEPHONY_REALM" "${DETECTED_IP}"
+    _boot_upsert_env "SOFIA_TELEPHONY_WSS_URL" "wss://${DETECTED_IP}:8443/ws"
+    _boot_upsert_env "SOFIA_HOST_IP" "${DETECTED_IP}"
+    _boot_upsert_env "SOFIA_DB_HOST" "127.0.0.1"
+    _boot_upsert_env "DB_HOST" "127.0.0.1"
+    _boot_upsert_env "SOFIA_REDIS_HOST" "127.0.0.1"
+    _boot_upsert_env "REDIS_HOST" "127.0.0.1"
+    _boot_upsert_env "GOOGLE_CALLBACK_URL" "https://${DETECTED_IP}/sofia/webmail/oauth/google/callback"
+    chown root:www-data "${TARGET_DIR}/.env"
+    chmod 660 "${TARGET_DIR}/.env"
+    log_ok "Environment (.env) updated to server IP ${DETECTED_IP} (DB/Redis -> 127.0.0.1)."
+fi
+
 log_ok "SOFIA CRM codebase deployed cleanly to ${TARGET_DIR}."
 
 # ==============================================================================
