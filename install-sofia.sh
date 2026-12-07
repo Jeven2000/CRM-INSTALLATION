@@ -538,7 +538,7 @@ if [[ "${SKIP_DOWNLOAD}" -eq 0 ]]; then
             printf '%s\n' "${EXPECTED_SHA256}" > "${CACHED_SHA_FILE}"
         fi
         echo ""
-        log_info "[3/6] Downloading SOFIA CRM codebase archive (showing live percentage)..."
+        log_info "[3/6] Downloading SOFIA CRM codebase archive..."
         echo ""
         wget \
             --continue \
